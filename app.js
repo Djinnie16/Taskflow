@@ -11,23 +11,23 @@ app.use(express.json())
 //Serve static  files
 app.use(express.static(path.join(__dirname, 'public')))
 
-//Register the routes
-app.use('/tasks', taskRoutes)
-
 // Serve the html page
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'index.html'))
 })
 
-//Health check
-app.get('/', (req, res) => {
-    res.json({
-        message: 'Task Manager API is running',
-        endpoints: {
-            createTask: 'POST /tasks'
-        }
-    })
-})
+// Serve tasks list page
+app.get('/tasks', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'tasks.html'));
+});
+
+// Create task page (you can reuse or make a dedicated form later)
+app.get('/create', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'create.html')); // temporarily use old form, we'll improve soon
+});
+
+//Register the routes
+app.use('/api/tasks', taskRoutes)
 
 //Start the server
 app.listen(PORT, () => {
