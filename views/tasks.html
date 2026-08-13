@@ -14,7 +14,8 @@
             <h2>📋 Task Manager</h2>
             <div class="nav-links">
                 <a href="/" class="nav-link">Home</a>
-                <a href="/tasks" class="nav-link active">View Tasks</a>
+                <a href="/tasks" class="nav-link">Tasks</a>
+                <a href="/projects" class="nav-link">Projects</a>
             </div>
         </div>
     </nav>
@@ -112,8 +113,11 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="editProject">Project</label>
-                    <input type="text" id="editProject">
+                    <label for="editProjectId">Project</label>
+                    <select id="editProjectId">
+                        <option value="">-- No Project --</option>
+                        <!-- Projects will be loaded here by JavaScript -->
+                    </select>
                 </div>
 
                 <div class="form-group">

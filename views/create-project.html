@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Project - Task Manager</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>📋 Task Manager</h2>
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/tasks" class="nav-link">Tasks</a>
+                <a href="/projects" class="nav-link">Projects</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Create New Project</h1>
+        <form id="projectForm">
+            <div class="form-group">
+                <label for="projectName">Project Name *</label>
+                <input type="text" id="projectName" required>
+            </div>
+            <div class="form-group">
+                <label for="projectDescription">Description</label>
+                <textarea id="projectDescription"></textarea>
+            </div>
+            <button type="submit">Create Project</button>
+        </form>
+        <div id="message" class="message"></div>
+    </div>
+
+    <script src="/javascript/app.js"></script>
+</body>
+
+</html>

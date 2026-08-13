@@ -1,6 +1,5 @@
 class Task {
     constructor({ title, description, status, priority, dueDate, project, createdBy }) {
-        this.id = Date.now().toString();
         this.title = title;
         this.description = description || '';
         this.status = status || 'pending';

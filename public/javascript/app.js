@@ -1,23 +1,75 @@
-const API_URL = 'http://localhost:3000/api/tasks';   // Updated to avoid conflict with HTML route
+// ======================
+// API Endpoints
+// ======================
+const TASKS_API = 'http://localhost:3000/api/tasks';
+const PROJECTS_API = 'http://localhost:3000/api/projects';
 
-// Run when page loads
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('✅ Task Manager JS loaded');
+// ======================
+// Helper Functions
+// ======================
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
 
-    // Handle form submission (only on create page)
-    const taskForm = document.getElementById('taskForm');
-    if (taskForm) {
-        taskForm.addEventListener('submit', handleFormSubmit);
+function formatDate(dateString) {
+    if (!dateString) return '';
+    const options = { year: 'numeric', month: 'short', day: 'numeric' };
+    return new Date(dateString).toLocaleDateString(undefined, options);
+}
+
+function showMessage(text, type = 'success') {
+    const messageEl = document.getElementById('message');
+    if (!messageEl) return;
+
+    messageEl.textContent = text;
+    messageEl.className = `message ${type}`;
+
+    setTimeout(() => {
+        messageEl.className = 'message';
+        messageEl.textContent = '';
+    }, 5000);
+}
+
+// ======================
+// Load Projects into any <select>
+// ======================
+async function loadProjectsIntoSelect(selectId, selectedProjectId = null) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+
+    // Reset options
+    select.innerHTML = '<option value="">-- No Project --</option>';
+
+    try {
+        const response = await fetch(PROJECTS_API);
+        const result = await response.json();
+
+        if (result.projects && result.projects.length > 0) {
+            result.projects.forEach(project => {
+                const option = document.createElement('option');
+                option.value = project.id;
+                option.textContent = project.name;
+
+                if (selectedProjectId && project.id === selectedProjectId) {
+                    option.selected = true;
+                }
+
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('Failed to load projects into select:', error);
     }
+}
 
-    // Load tasks (only on pages with taskList element)
-    const taskList = document.getElementById('taskList');
-    if (taskList) {
-        loadTasks();
-    }
-});
+// ======================
+// TASKS
+// ======================
 
-// Handle Create Task Form
+// Create Task
 async function handleFormSubmit(e) {
     e.preventDefault();
 
@@ -27,12 +79,12 @@ async function handleFormSubmit(e) {
         status: document.getElementById('status').value,
         priority: document.getElementById('priority').value,
         dueDate: document.getElementById('dueDate').value || null,
-        project: document.getElementById('project').value || 'default',
+        projectId: document.getElementById('projectId').value || null,
         createdBy: document.getElementById('createdBy').value || 'anonymous'
     };
 
     try {
-        const response = await fetch(API_URL, {
+        const response = await fetch(TASKS_API, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(taskData)
@@ -42,111 +94,78 @@ async function handleFormSubmit(e) {
 
         if (response.ok) {
             showMessage('Task created successfully! ✅', 'success');
-
-            // Reset form
             e.target.reset();
-
-            // Redirect to home page after 1.5 seconds
             setTimeout(() => {
-                window.location.href = '/';
-            }, 1500);
-
+                window.location.href = '/tasks';
+            }, 1200);
         } else {
             showMessage(result.error || 'Failed to create task', 'error');
         }
     } catch (error) {
-        showMessage('Error connecting to server. Make sure the server is running.', 'error');
+        showMessage('Error connecting to server', 'error');
     }
 }
-// Load and display tasks
+
+// Load & Display Tasks
 async function loadTasks() {
+    const taskList = document.getElementById('taskList');
+    if (!taskList) return;
+
     try {
-        const response = await fetch(API_URL);
+        const response = await fetch(TASKS_API);
         const result = await response.json();
 
-        const taskList = document.getElementById('taskList');
-
         if (result.tasks && result.tasks.length > 0) {
-            taskList.innerHTML = result.tasks.map(task => `
-                <div class="task-item">
-                    <h3>${escapeHtml(task.title)}</h3>
-                    <p>${escapeHtml(task.description || 'No description')}</p>
-                    <div class="meta">
-                        <span class="badge ${task.priority}">${task.priority}</span>
-                        <span class="badge ${task.status}">${task.status}</span>
-                        ${task.dueDate ? `📅 ${formatDate(task.dueDate)}` : ''}
-                        ${task.project ? `📁 ${escapeHtml(task.project)}` : ''}
-                        ${task.createdBy ? `👤 ${escapeHtml(task.createdBy)}` : ''}
+            taskList.innerHTML = result.tasks.map(task => {
+                const projectName = task.project?.name || task.project || 'No Project';
+
+                return `
+                    <div class="task-item">
+                        <h3>${escapeHtml(task.title)}</h3>
+                        <p>${escapeHtml(task.description || 'No description')}</p>
+                        <div class="meta">
+                            <span class="badge ${task.priority}">${task.priority}</span>
+                            <span class="badge ${task.status}">${task.status}</span>
+                            ${task.dueDate ? `📅 ${formatDate(task.dueDate)}` : ''}
+                            <span>📁 ${escapeHtml(projectName)}</span>
+                            ${task.createdBy ? `👤 ${escapeHtml(task.createdBy)}` : ''}
+                        </div>
+                        <div class="actions">
+                            <button class="view-btn" onclick="viewTask('${task.id}')">👁️ View</button>
+                            <button class="edit-btn" onclick="editTask('${task.id}')">✏️ Edit</button>
+                            <button class="delete-btn" onclick="deleteTask('${task.id}', '${escapeHtml(task.title)}')">🗑️ Delete</button>
+                        </div>
                     </div>
-                    <div class="actions">
-                        <button class="view-btn" onclick="viewTask('${task.id}')">👁️ View</button>
-                        <button class="edit-btn" onclick="editTask('${task.id}')">✏️ Edit</button>
-                        <button class="delete-btn" onclick="deleteTask('${task.id}', '${escapeHtml(task.title)}')">🗑️ Delete</button>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         } else {
-            taskList.innerHTML = '<div class="no-tasks">No tasks yet. Create one above! 🚀</div>';
+            taskList.innerHTML = '<div class="no-tasks">No tasks yet. Create one! 🚀</div>';
         }
     } catch (error) {
-        document.getElementById('taskList').innerHTML =
-            '<div class="no-tasks" style="color: #dc3545;">Failed to load tasks. Make sure the server is running.</div>';
+        taskList.innerHTML = '<div class="no-tasks" style="color:#dc3545;">Failed to load tasks.</div>';
     }
 }
 
-// Show success/error message
-function showMessage(text, type) {
-    const messageEl = document.getElementById('message');
-    if (!messageEl) return;
-
-    messageEl.textContent = text;
-    messageEl.className = `message ${type}`;
-
-    setTimeout(() => {
-        messageEl.className = 'message';
-    }, 5000);
-}
-
-// Helper functions
-function formatDate(dateString) {
-    const options = { year: 'numeric', month: 'short', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-// View task functionality
+// View Task
 async function viewTask(id) {
     try {
-        const response = await fetch(`${API_URL}/${id}`);
+        const response = await fetch(`${TASKS_API}/${id}`);
         const result = await response.json();
 
         if (response.ok) {
             const task = result.task;
+            const projectName = task.project?.name || task.project || 'No Project';
 
-            // Populate modal fields
             document.getElementById('viewTitle').textContent = task.title;
             document.getElementById('viewDescription').textContent = task.description || 'No description provided';
-
-            // Status with badge
-            const statusEl = document.getElementById('viewStatus');
-            statusEl.innerHTML = `<span class="badge ${task.status}">${task.status}</span>`;
-
-            // Priority with badge
-            const priorityEl = document.getElementById('viewPriority');
-            priorityEl.innerHTML = `<span class="badge ${task.priority}">${task.priority}</span>`;
-
+            document.getElementById('viewStatus').innerHTML = `<span class="badge ${task.status}">${task.status}</span>`;
+            document.getElementById('viewPriority').innerHTML = `<span class="badge ${task.priority}">${task.priority}</span>`;
             document.getElementById('viewDueDate').textContent = task.dueDate ? formatDate(task.dueDate) : 'Not set';
-            document.getElementById('viewProject').textContent = task.project || 'Default';
+            document.getElementById('viewProject').textContent = projectName;
             document.getElementById('viewCreatedBy').textContent = task.createdBy || 'Anonymous';
             document.getElementById('viewCreatedAt').textContent = new Date(task.createdAt).toLocaleString();
             document.getElementById('viewUpdatedAt').textContent = new Date(task.updatedAt).toLocaleString();
 
-            // Show modal
             document.getElementById('viewModal').style.display = 'block';
         } else {
             showMessage('Failed to load task details', 'error');
@@ -156,47 +175,27 @@ async function viewTask(id) {
     }
 }
 
-// Modal close handlers
-document.getElementById('closeViewModal').addEventListener('click', () => {
-    document.getElementById('viewModal').style.display = 'none';
-});
-
-// Close modal when clicking outside
-window.addEventListener('click', (event) => {
-    const modal = document.getElementById('viewModal');
-    if (event.target === modal) {
-        modal.style.display = 'none';
-    }
-});
-
-// Close modal with Escape key
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-        document.getElementById('viewModal').style.display = 'none';
-    }
-});
-
-// EDIT TASK
+// Edit Task - Open Modal
 async function editTask(id) {
     try {
-        // Fetch the task data
-        const response = await fetch(`${API_URL}/${id}`);
+        const response = await fetch(`${TASKS_API}/${id}`);
         const result = await response.json();
 
         if (response.ok) {
             const task = result.task;
 
-            // Populate edit form
             document.getElementById('editTaskId').value = task.id;
             document.getElementById('editTitle').value = task.title;
             document.getElementById('editDescription').value = task.description || '';
             document.getElementById('editStatus').value = task.status;
             document.getElementById('editPriority').value = task.priority;
             document.getElementById('editDueDate').value = task.dueDate || '';
-            document.getElementById('editProject').value = task.project || '';
             document.getElementById('editCreatedBy').value = task.createdBy || '';
 
-            // Show edit modal
+            // Load projects and pre-select current one
+            const currentProjectId = task.project?.id || task.projectId || null;
+            await loadProjectsIntoSelect('editProjectId', currentProjectId);
+
             document.getElementById('editModal').style.display = 'block';
             document.getElementById('editMessage').className = 'message';
             document.getElementById('editMessage').textContent = '';
@@ -208,44 +207,42 @@ async function editTask(id) {
     }
 }
 
-// Handle edit form submission
-document.getElementById('editForm').addEventListener('submit', async (e) => {
+// Edit Task - Submit
+document.getElementById('editForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const id = document.getElementById('editTaskId').value;
+
     const taskData = {
         title: document.getElementById('editTitle').value,
         description: document.getElementById('editDescription').value,
         status: document.getElementById('editStatus').value,
         priority: document.getElementById('editPriority').value,
         dueDate: document.getElementById('editDueDate').value || null,
-        project: document.getElementById('editProject').value || 'default',
+        projectId: document.getElementById('editProjectId').value || null,
         createdBy: document.getElementById('editCreatedBy').value || 'anonymous'
     };
 
     try {
-        const response = await fetch(`${API_URL}/${id}`, {
+        const response = await fetch(`${TASKS_API}/${id}`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(taskData)
         });
 
         const result = await response.json();
+        const editMessage = document.getElementById('editMessage');
 
         if (response.ok) {
-            const editMessage = document.getElementById('editMessage');
             editMessage.textContent = 'Task updated successfully! ✅';
             editMessage.className = 'message success';
 
             setTimeout(() => {
                 document.getElementById('editModal').style.display = 'none';
-                loadTasks(); // Refresh the list
+                loadTasks();
                 showMessage('Task updated successfully! ✅', 'success');
             }, 1000);
         } else {
-            const editMessage = document.getElementById('editMessage');
             editMessage.textContent = result.error || 'Failed to update task';
             editMessage.className = 'message error';
         }
@@ -256,7 +253,7 @@ document.getElementById('editForm').addEventListener('submit', async (e) => {
     }
 });
 
-// DELETE TASK
+// Delete Task
 let deleteTaskId = null;
 
 function deleteTask(id, title) {
@@ -265,12 +262,11 @@ function deleteTask(id, title) {
     document.getElementById('deleteModal').style.display = 'block';
 }
 
-// Confirm delete
-document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+document.getElementById('confirmDeleteBtn')?.addEventListener('click', async () => {
     if (!deleteTaskId) return;
 
     try {
-        const response = await fetch(`${API_URL}/${deleteTaskId}`, {
+        const response = await fetch(`${TASKS_API}/${deleteTaskId}`, {
             method: 'DELETE'
         });
 
@@ -279,7 +275,7 @@ document.getElementById('confirmDeleteBtn').addEventListener('click', async () =
         if (response.ok) {
             document.getElementById('deleteModal').style.display = 'none';
             showMessage('Task deleted successfully! 🗑️', 'success');
-            loadTasks(); // Refresh the list
+            loadTasks();
             deleteTaskId = null;
         } else {
             showMessage(result.error || 'Failed to delete task', 'error');
@@ -289,35 +285,180 @@ document.getElementById('confirmDeleteBtn').addEventListener('click', async () =
     }
 });
 
-// Cancel delete
-document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+document.getElementById('cancelDeleteBtn')?.addEventListener('click', () => {
     document.getElementById('deleteModal').style.display = 'none';
     deleteTaskId = null;
 });
 
-// Close edit modal
-document.getElementById('closeEditModal').addEventListener('click', () => {
+// ======================
+// PROJECTS
+// ======================
+
+async function loadProjects() {
+    const projectList = document.getElementById('projectList');
+    if (!projectList) return;
+
+    try {
+        const response = await fetch(PROJECTS_API);
+        const result = await response.json();
+
+        if (result.projects && result.projects.length > 0) {
+            projectList.innerHTML = result.projects.map(project => `
+                <div class="task-item">
+                    <h3>${escapeHtml(project.name)}</h3>
+                    <p>${escapeHtml(project.description || 'No description')}</p>
+                    <div class="meta">
+                        <span>📁 ${project.tasks ? project.tasks.length : 0} tasks</span>
+                        <span>🕒 ${new Date(project.createdAt).toLocaleDateString()}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="delete-btn" onclick="deleteProject('${project.id}', '${escapeHtml(project.name)}')">
+                            🗑️ Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            projectList.innerHTML = '<div class="no-tasks">No projects yet. Create one! 🚀</div>';
+        }
+    } catch (error) {
+        projectList.innerHTML = '<div class="no-tasks" style="color:#dc3545;">Failed to load projects.</div>';
+    }
+}
+
+async function handleProjectFormSubmit(e) {
+    e.preventDefault();
+
+    const projectData = {
+        name: document.getElementById('projectName').value,
+        description: document.getElementById('projectDescription').value
+    };
+
+    try {
+        const response = await fetch(PROJECTS_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(projectData)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showMessage('Project created successfully! ✅', 'success');
+            e.target.reset();
+            setTimeout(() => {
+                window.location.href = '/projects';
+            }, 1200);
+        } else {
+            showMessage(result.error || 'Failed to create project', 'error');
+        }
+    } catch (error) {
+        showMessage('Error connecting to server', 'error');
+    }
+}
+
+// Delete Project
+let deleteProjectId = null;
+
+function deleteProject(id, name) {
+    deleteProjectId = id;
+    document.getElementById('deleteProjectName').textContent = `"${name}"`;
+    document.getElementById('deleteProjectModal').style.display = 'block';
+}
+
+document.getElementById('confirmDeleteProjectBtn')?.addEventListener('click', async () => {
+    if (!deleteProjectId) return;
+
+    try {
+        const response = await fetch(`${PROJECTS_API}/${deleteProjectId}`, {
+            method: 'DELETE'
+        });
+        const result = await response.json();
+
+        if (response.ok) {
+            document.getElementById('deleteProjectModal').style.display = 'none';
+            showMessage('Project deleted successfully! 🗑️', 'success');
+            loadProjects();
+            deleteProjectId = null;
+        } else {
+            showMessage(result.error || 'Failed to delete project', 'error');
+        }
+    } catch (error) {
+        showMessage('Error connecting to server', 'error');
+    }
+});
+
+document.getElementById('cancelDeleteProjectBtn')?.addEventListener('click', () => {
+    document.getElementById('deleteProjectModal').style.display = 'none';
+    deleteProjectId = null;
+});
+
+// ======================
+// Modal Close Handlers
+// ======================
+document.getElementById('closeViewModal')?.addEventListener('click', () => {
+    document.getElementById('viewModal').style.display = 'none';
+});
+
+document.getElementById('closeEditModal')?.addEventListener('click', () => {
     document.getElementById('editModal').style.display = 'none';
 });
 
 // Close modals when clicking outside
 window.addEventListener('click', (event) => {
+    const viewModal = document.getElementById('viewModal');
     const editModal = document.getElementById('editModal');
     const deleteModal = document.getElementById('deleteModal');
-    if (event.target === editModal) {
-        editModal.style.display = 'none';
-    }
+    const deleteProjectModal = document.getElementById('deleteProjectModal');
+
+    if (event.target === viewModal) viewModal.style.display = 'none';
+    if (event.target === editModal) editModal.style.display = 'none';
     if (event.target === deleteModal) {
         deleteModal.style.display = 'none';
         deleteTaskId = null;
+    }
+    if (event.target === deleteProjectModal) {
+        deleteProjectModal.style.display = 'none';
+        deleteProjectId = null;
     }
 });
 
 // Close modals with Escape key
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-        document.getElementById('editModal').style.display = 'none';
-        document.getElementById('deleteModal').style.display = 'none';
+        document.getElementById('viewModal')?.style && (document.getElementById('viewModal').style.display = 'none');
+        document.getElementById('editModal')?.style && (document.getElementById('editModal').style.display = 'none');
+        document.getElementById('deleteModal')?.style && (document.getElementById('deleteModal').style.display = 'none');
+        document.getElementById('deleteProjectModal')?.style && (document.getElementById('deleteProjectModal').style.display = 'none');
         deleteTaskId = null;
+        deleteProjectId = null;
+    }
+});
+
+// ======================
+// Initialize on Page Load
+// ======================
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('✅ Task Manager JS loaded');
+
+    // Forms
+    const taskForm = document.getElementById('taskForm');
+    if (taskForm) {
+        taskForm.addEventListener('submit', handleFormSubmit);
+        loadProjectsIntoSelect('projectId'); // Load projects for Create Task page
+    }
+
+    const projectForm = document.getElementById('projectForm');
+    if (projectForm) {
+        projectForm.addEventListener('submit', handleProjectFormSubmit);
+    }
+
+    // Lists
+    if (document.getElementById('taskList')) {
+        loadTasks();
+    }
+
+    if (document.getElementById('projectList')) {
+        loadProjects();
     }
 });

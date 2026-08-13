@@ -1,23 +1,43 @@
-const Database = require('../config/database');
+const { AppDataSource } = require('../config/data-source')
 const Task = require('../models/tasks');
 
 class TaskService {
+    getRepository() {
+        return AppDataSource.getRepository('Task')
+    }
+
     async createTask(taskData) {
         try {
+            if (!taskData.projectId || taskData.projectId.trim() === '') {
+                throw new Error("Project ID is required")
+            }
             const task = new Task(taskData)
             task.validate()
-            const tasks = await Database.readTasks();
-            tasks.push(task.toJSON());
-            await Database.writeTasks(tasks);
-            return task.toJSON();
+
+            const repo = this.getRepository()
+
+            // Optional but recommended: check that the project really exists
+            const projectRepo = AppDataSource.getRepository('Project');
+            const project = await projectRepo.findOneBy({ id: taskData.projectId });
+            if (!project) {
+                throw new Error('Selected project does not exist');
+            }
+
+            const newTask = repo.create({
+                ...task.toJSON(),
+                project: taskData.projectId ? { id: taskData.projectId } : null
+            })
+            const savedTask = await repo.save(newTask)
+            return savedTask
         } catch (error) {
             throw new Error(`Failed to create task: ${error.message}`)
         }
     }
     async getAllTasks() {
         try {
-            const tasks = await Database.readTasks()
-            return tasks
+            return await this.getRepository().find({
+                order: { createdAt: 'DESC' }
+            })
         } catch (error) {
             throw new Error(`Failed to fetch tasks: ${error.message}`);
 
@@ -25,8 +45,7 @@ class TaskService {
     }
     async getTaskById(id) {
         try {
-            const tasks = await Database.readTasks()
-            const task = tasks.find(t => t.id === id)
+            const task = await this.getRepository().findOneBy({ id })
 
             if (!task) {
                 throw new Error("Task Not found")
@@ -38,73 +57,74 @@ class TaskService {
     }
     async updateTask(id, updateData) {
         try {
-            const tasks = await Database.readTasks()
-            const taskIndex = tasks.findIndex(t => t.id === id)
-
-            if (taskIndex === -1) {
-                throw new Error("Task not found");
+            //Basic validation
+            if (updateData.title !== undefined && updateData.title.trim() === '') {
+                throw new Error("Task title cannot be empty");
             }
-
-            //Get an existing task
-            const existingTask = tasks[taskIndex]
-
-            //Create updated task(preserve id and created at)
-            const updatedTask = {
-                ...existingTask,
-                ...updateData,
-                id: existingTask.id,
-                createdAt: existingTask.createdAt,
-                updatedAt: new Date().toISOString(),
-            }
-
-            //Validate if title is empty
-            if (updateData.title !== undefined && (!updateData || updateData.title.trim() === '')) {
-                throw new Error("Task title is required");
-            }
-
-            //Validate Status if provided
             if (updateData.status) {
                 const validStatuses = ['pending', 'in-progress', 'completed']
                 if (!validStatuses.includes(updateData.status)) {
-                    throw new Error("Invalid Status");
+                    throw new Error("Invalid status")
                 }
             }
-
-            //Validate Priority
             if (updateData.priority) {
                 const priorities = ['high', 'medium', 'low']
                 if (!priorities.includes(updateData.priority)) {
-                    throw new Error("Invalid priority");
-
+                    throw new Error("Invalid priority")
+                }
+            }
+            if (updateData.projectId !== undefined) {
+                if (!updateData.projectId || updateData.projectId.trim()) {
+                    throw new Error("Project ID cannot be empty")
                 }
             }
 
-            //Update Task
-            tasks[taskIndex] = updatedTask
-            await Database.writeTasks(tasks)
-            return updatedTask
+            const repo = this.getRepository()
+            const existing = await repo.findOne({
+                where: { id },
+                relations: ['project']
+            })
+            if (!existing) {
+                throw new Error("Task not found")
+            }
+            // Handle project relation separately
+            if (updateData.projectId !== undefined) {
+                const projectRepo = AppDataSource.getRepository('Project');
+                const project = await projectRepo.findOneBy({ id: updateData.projectId });
+                if (!project) {
+                    throw new Error('Selected project does not exist');
+                }
+                if (updateData.projectId === null || updateData.projectId === '') {
+                    existing.project = null; // remove project
+                } else {
+                    existing.project = { id: updateData.projectId }; // assign new project
+                }
+                delete updateData.projectId; // remove so it doesn't go into merge
+            }
+            //merge the updates
+            repo.merge(existing, updateData)
+            await repo.save(existing)
+
+            //Return updated task
+            return existing
         } catch (error) {
             throw new Error("Failed to update task: ${error.message}");
-
         }
     }
     async deleteTask(id) {
         try {
-            const tasks = await Database.readTasks()
-            const taskIndex = tasks.findIndex(t => t.id === id)
-
-            if (taskIndex === -1) {
-                throw new Error("Task not found")
+            const repo = this.getRepository()
+            const existing = await repo.findOneBy({ id })
+            if (!existing) {
+                throw new Error('Task not found')
             }
-            const deletedTask = tasks[taskIndex]
-            tasks.splice(taskIndex, 1)
-            await Database.writeTasks(tasks)
-            return deletedTask
-        } catch (error) {
-            throw new Error("failed to delete task: ${error.message}");
 
+            await repo.remove(existing)
+            return existing // return the deleted task (same behaviour as before)
+        } catch (error) {
+            throw new Error(`Failed to delete task: ${error.message}`)
         }
     }
 }
 
-module.exports = new TaskService();
+module.exports = new TaskService()
