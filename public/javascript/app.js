@@ -3,6 +3,39 @@
 // ======================
 const TASKS_API = 'http://localhost:3000/api/tasks';
 const PROJECTS_API = 'http://localhost:3000/api/projects';
+const AUTH_API = 'http://localhost:3000/api/auth';
+
+// ======================
+// AUTH HELPERS
+// ======================
+function getToken() {
+    return localStorage.getItem('token');
+}
+
+function getCurrentUser() {
+    const user = localStorage.getItem('user');
+    return user ? JSON.parse(user) : null;
+}
+
+function isLoggedIn() {
+    return !!getToken();
+}
+
+function logout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+}
+
+// Automatically adds Authorization header when token exists
+function authHeaders(extra = {}) {
+    const token = getToken();
+    return {
+        'Content-Type': 'application/json',
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+        ...extra
+    };
+}
 
 // ======================
 // Helper Functions
@@ -44,7 +77,9 @@ async function loadProjectsIntoSelect(selectId, selectedProjectId = null) {
     select.innerHTML = '<option value="">-- No Project --</option>';
 
     try {
-        const response = await fetch(PROJECTS_API);
+        const response = await fetch(PROJECTS_API, {
+            headers: authHeaders()
+        });
         const result = await response.json();
 
         if (result.projects && result.projects.length > 0) {
@@ -80,13 +115,13 @@ async function handleFormSubmit(e) {
         priority: document.getElementById('priority').value,
         dueDate: document.getElementById('dueDate').value || null,
         projectId: document.getElementById('projectId').value || null,
-        createdBy: document.getElementById('createdBy').value || 'anonymous'
+        createdBy: document.getElementById('createdBy')?.value || getCurrentUser()?.username || 'anonymous'
     };
 
     try {
         const response = await fetch(TASKS_API, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders(),
             body: JSON.stringify(taskData)
         });
 
@@ -112,7 +147,9 @@ async function loadTasks() {
     if (!taskList) return;
 
     try {
-        const response = await fetch(TASKS_API);
+        const response = await fetch(TASKS_API, {
+            headers: authHeaders()
+        });
         const result = await response.json();
 
         if (result.tasks && result.tasks.length > 0) {
@@ -149,7 +186,9 @@ async function loadTasks() {
 // View Task
 async function viewTask(id) {
     try {
-        const response = await fetch(`${TASKS_API}/${id}`);
+        const response = await fetch(`${TASKS_API}/${id}`, {
+            headers: authHeaders()
+        });
         const result = await response.json();
 
         if (response.ok) {
@@ -178,7 +217,9 @@ async function viewTask(id) {
 // Edit Task - Open Modal
 async function editTask(id) {
     try {
-        const response = await fetch(`${TASKS_API}/${id}`);
+        const response = await fetch(`${TASKS_API}/${id}`, {
+            headers: authHeaders()
+        });
         const result = await response.json();
 
         if (response.ok) {
@@ -226,7 +267,7 @@ document.getElementById('editForm')?.addEventListener('submit', async (e) => {
     try {
         const response = await fetch(`${TASKS_API}/${id}`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders(),
             body: JSON.stringify(taskData)
         });
 
@@ -267,7 +308,8 @@ document.getElementById('confirmDeleteBtn')?.addEventListener('click', async () 
 
     try {
         const response = await fetch(`${TASKS_API}/${deleteTaskId}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: authHeaders()
         });
 
         const result = await response.json();
@@ -299,22 +341,26 @@ async function loadProjects() {
     if (!projectList) return;
 
     try {
-        const response = await fetch(PROJECTS_API);
+        const response = await fetch(PROJECTS_API, {
+            headers: authHeaders()
+        });
         const result = await response.json();
 
         if (result.projects && result.projects.length > 0) {
             projectList.innerHTML = result.projects.map(project => `
-                <div class="task-item">
-                    <h3>${escapeHtml(project.name)}</h3>
-                    <p>${escapeHtml(project.description || 'No description')}</p>
-                    <div class="meta">
-                        <span>📁 ${project.tasks ? project.tasks.length : 0} tasks</span>
-                        <span>🕒 ${new Date(project.createdAt).toLocaleDateString()}</span>
+                <div class="project-card">
+                    <div class="project-header">
+                        <h3>${escapeHtml(project.name)}</h3>
+                        <span class="task-count">${project.tasks ? project.tasks.length : 0} tasks</span>
                     </div>
-                    <div class="actions">
-                        <button class="delete-btn" onclick="deleteProject('${project.id}', '${escapeHtml(project.name)}')">
-                            🗑️ Delete
-                        </button>
+                    <p class="project-description">${escapeHtml(project.description || 'No description')}</p>
+                    <div class="project-meta">
+                        <span>📅 ${new Date(project.createdAt).toLocaleDateString()}</span>
+                    </div>
+                    <div class="project-actions">
+                        <button class="view-btn" onclick="viewProject('${project.id}')">👁️ View</button>
+                        <button class="edit-btn" onclick="editProject('${project.id}')">✏️ Edit</button>
+                        <button class="delete-btn" onclick="deleteProject('${project.id}', '${escapeHtml(project.name)}')">🗑️ Delete</button>
                     </div>
                 </div>
             `).join('');
@@ -337,7 +383,7 @@ async function handleProjectFormSubmit(e) {
     try {
         const response = await fetch(PROJECTS_API, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders(),
             body: JSON.stringify(projectData)
         });
 
@@ -371,7 +417,8 @@ document.getElementById('confirmDeleteProjectBtn')?.addEventListener('click', as
 
     try {
         const response = await fetch(`${PROJECTS_API}/${deleteProjectId}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: authHeaders()
         });
         const result = await response.json();
 
@@ -394,6 +441,144 @@ document.getElementById('cancelDeleteProjectBtn')?.addEventListener('click', () 
 });
 
 // ======================
+// PROJECTS - View & Update (NEW)
+// ======================
+
+// View Project Details
+async function viewProject(id) {
+    try {
+        const response = await fetch(`${PROJECTS_API}/${id}`, {
+            headers: authHeaders()
+        });
+        const result = await response.json();
+
+        if (response.ok) {
+            const project = result.project;
+
+            // Update the view modal with project details
+            document.getElementById('viewProjectName').textContent = project.name || 'Untitled Project';
+            document.getElementById('viewProjectDescription').textContent = project.description || 'No description provided';
+            document.getElementById('viewProjectCreated').textContent = new Date(project.createdAt).toLocaleString();
+            document.getElementById('viewProjectUpdated').textContent = new Date(project.updatedAt).toLocaleString();
+            document.getElementById('viewProjectTaskCount').textContent = project.tasks?.length || 0;
+
+            // Display tasks in the project
+            displayProjectTasks(project.tasks || []);
+
+            // Store project ID for edit/delete actions from modal
+            document.getElementById('viewProjectId').value = project.id;
+
+            document.getElementById('viewProjectModal').style.display = 'block';
+        } else {
+            showMessage('Failed to load project details', 'error');
+        }
+    } catch (error) {
+        showMessage('Error connecting to server', 'error');
+    }
+}
+
+// Display tasks within the project view modal
+function displayProjectTasks(tasks) {
+    const taskList = document.getElementById('viewProjectTaskList');
+    if (!taskList) return;
+
+    if (tasks.length === 0) {
+        taskList.innerHTML = '<div class="no-tasks">No tasks in this project yet.</div>';
+        return;
+    }
+
+    taskList.innerHTML = tasks.map(task => `
+        <div class="task-item" style="border-left-color: ${task.status === 'completed' ? '#28a745' : task.status === 'in-progress' ? '#17a2b8' : '#ffc107'}">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0;">${escapeHtml(task.title)}</h3>
+                <span class="badge ${task.status}">${task.status || 'pending'}</span>
+            </div>
+            ${task.description ? `<p style="margin: 5px 0;">${escapeHtml(task.description)}</p>` : ''}
+            <div class="meta">
+                <span>Priority: <span class="badge ${task.priority}">${task.priority || 'medium'}</span></span>
+                ${task.dueDate ? `📅 ${formatDate(task.dueDate)}` : ''}
+                ${task.createdBy ? `👤 ${escapeHtml(task.createdBy)}` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+// Edit Project - Open Modal
+async function editProject(id) {
+    try {
+        const response = await fetch(`${PROJECTS_API}/${id}`, {
+            headers: authHeaders()
+        });
+        const result = await response.json();
+
+        if (response.ok) {
+            const project = result.project;
+
+            document.getElementById('editProjectId').value = project.id;
+            document.getElementById('editProjectName').value = project.name || '';
+            document.getElementById('editProjectDescription').value = project.description || '';
+
+            document.getElementById('editProjectModal').style.display = 'block';
+            document.getElementById('editProjectMessage').className = 'message';
+            document.getElementById('editProjectMessage').textContent = '';
+        } else {
+            showMessage('Failed to load project for editing', 'error');
+        }
+    } catch (error) {
+        showMessage('Error connecting to server', 'error');
+    }
+}
+
+// Edit Project - Submit
+document.getElementById('editProjectForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const id = document.getElementById('editProjectId').value;
+    const projectData = {
+        name: document.getElementById('editProjectName').value.trim(),
+        description: document.getElementById('editProjectDescription').value.trim()
+    };
+
+    if (!projectData.name) {
+        const editMessage = document.getElementById('editProjectMessage');
+        editMessage.textContent = 'Project name is required';
+        editMessage.className = 'message error';
+        return;
+    }
+
+    try {
+        const response = await fetch(`${PROJECTS_API}/${id}`, {
+            method: 'PUT',
+            headers: authHeaders(),
+            body: JSON.stringify(projectData)
+        });
+
+        const result = await response.json();
+        const editMessage = document.getElementById('editProjectMessage');
+
+        if (response.ok) {
+            editMessage.textContent = 'Project updated successfully! ✅';
+            editMessage.className = 'message success';
+
+            setTimeout(() => {
+                document.getElementById('editProjectModal').style.display = 'none';
+                if (document.getElementById('projectList')) {
+                    loadProjects();
+                }
+                showMessage('Project updated successfully! ✅', 'success');
+            }, 1000);
+        } else {
+            editMessage.textContent = result.error || 'Failed to update project';
+            editMessage.className = 'message error';
+        }
+    } catch (error) {
+        const editMessage = document.getElementById('editProjectMessage');
+        editMessage.textContent = 'Error connecting to server';
+        editMessage.className = 'message error';
+    }
+});
+
+// ======================
 // Modal Close Handlers
 // ======================
 document.getElementById('closeViewModal')?.addEventListener('click', () => {
@@ -404,12 +589,23 @@ document.getElementById('closeEditModal')?.addEventListener('click', () => {
     document.getElementById('editModal').style.display = 'none';
 });
 
+// Project Modal Close Handlers (NEW)
+document.getElementById('closeViewProjectModal')?.addEventListener('click', () => {
+    document.getElementById('viewProjectModal').style.display = 'none';
+});
+
+document.getElementById('closeEditProjectModal')?.addEventListener('click', () => {
+    document.getElementById('editProjectModal').style.display = 'none';
+});
+
 // Close modals when clicking outside
 window.addEventListener('click', (event) => {
     const viewModal = document.getElementById('viewModal');
     const editModal = document.getElementById('editModal');
     const deleteModal = document.getElementById('deleteModal');
     const deleteProjectModal = document.getElementById('deleteProjectModal');
+    const viewProjectModal = document.getElementById('viewProjectModal');
+    const editProjectModal = document.getElementById('editProjectModal');
 
     if (event.target === viewModal) viewModal.style.display = 'none';
     if (event.target === editModal) editModal.style.display = 'none';
@@ -421,6 +617,8 @@ window.addEventListener('click', (event) => {
         deleteProjectModal.style.display = 'none';
         deleteProjectId = null;
     }
+    if (event.target === viewProjectModal) viewProjectModal.style.display = 'none';
+    if (event.target === editProjectModal) editProjectModal.style.display = 'none';
 });
 
 // Close modals with Escape key
@@ -430,6 +628,8 @@ document.addEventListener('keydown', (event) => {
         document.getElementById('editModal')?.style && (document.getElementById('editModal').style.display = 'none');
         document.getElementById('deleteModal')?.style && (document.getElementById('deleteModal').style.display = 'none');
         document.getElementById('deleteProjectModal')?.style && (document.getElementById('deleteProjectModal').style.display = 'none');
+        document.getElementById('viewProjectModal')?.style && (document.getElementById('viewProjectModal').style.display = 'none');
+        document.getElementById('editProjectModal')?.style && (document.getElementById('editProjectModal').style.display = 'none');
         deleteTaskId = null;
         deleteProjectId = null;
     }

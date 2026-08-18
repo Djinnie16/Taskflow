@@ -4,7 +4,7 @@ class ProjectService {
     getRepository() {
         return AppDataSource.getRepository('Project')
     }
-    async createProject(data) {
+    async createProject(data, user) {
         try {
             if (!data.name || data.name.trim() === '') {
                 throw new Error('Project name is required')
@@ -12,16 +12,18 @@ class ProjectService {
             const repo = this.getRepository()
             const project = repo.create({
                 name: data.name.trim(),
-                description: data.description || ''
+                description: data.description || '',
+                user: user
             })
             return repo.save(project)
         } catch (error) {
             throw new Error(`Failed to create the project: ${error.message}`)
         }
     }
-    async getAllProjects() {
+    async getAllProjects(userId) {
         try {
             return await this.getRepository().find({
+                where: { user: { id: userId } },
                 order: { createdAt: 'DESC' },
                 relations: { tasks: true }
             })
@@ -29,10 +31,10 @@ class ProjectService {
             throw new Error(`Failed to fetch the projects: ${error.message}`)
         }
     }
-    async getProjectById(id) {
+    async getProjectById(id, userId) {
         try {
             const project = await this.getRepository().findOne({
-                where: { id },
+                where: { id, user: { id: userId } },
                 relations: { tasks: true }
             })
             if (!project) {
@@ -43,10 +45,12 @@ class ProjectService {
             throw new Error(`Failed to fetch the project: ${error.message}`)
         }
     }
-    async updateProject(id, updateData) {
+    async updateProject(id, updateData, userId) {
         try {
             const repo = this.getRepository()
-            const project = await repo.findOneBy({ id })
+            const project = await repo.findOneBy({
+                where: { id, user: { id: userId } }
+            })
             if (!project) {
                 throw new Error('The project that you are trying to update is not there')
             }
@@ -62,11 +66,11 @@ class ProjectService {
             throw new Error(`Failed to update the project: ${error.message}`)
         }
     }
-    async deleteProject(id) {
+    async deleteProject(id, userId) {
         try {
             const repo = this.getRepository()
             const project = await repo.findOne({
-                where: { id },
+                where: { id, user: { id: userId } },
                 relations: { tasks: true }
             })
             if (!project) {

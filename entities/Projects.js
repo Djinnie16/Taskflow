@@ -29,6 +29,15 @@ const ProjectSchema = new EntitySchema({
         }
     },
     relations: {
+        user: {
+            type: 'many-to-one',
+            target: 'User',
+            joinColumn: { name: 'userId' },
+            inverseSide: 'projects',
+            nullable: false,
+            eager: false,
+            onDelete: 'CASCADE'
+        },
         tasks: {
             type: 'one-to-many',
             target: 'Task',

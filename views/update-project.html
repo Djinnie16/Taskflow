@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Project - Task Manager</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <script>
+        if (!localStorage.getItem('token')) {
+            window.location.href = '/login';
+        }
+    </script>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>📋 Task Manager</h2>
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/projects" class="nav-link active">Projects</a>
+                <a href="/tasks" class="nav-link">Tasks</a>
+                <a href="/profile" class="nav-link">Profile</a>
+                <a href="#" class="nav-link" onclick="logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Update Project</h1>
+        <p style="text-align:center; color:#666; margin-bottom:30px;">Edit your project details</p>
+
+        <form id="projectForm">
+            <div class="form-group">
+                <label for="projectName">Project Name *</label>
+                <input type="text" id="projectName" required>
+            </div>
+            <div class="form-group">
+                <label for="projectDescription">Description</label>
+                <textarea id="projectDescription" rows="4"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 20px;">
+                <button type="submit" style="flex: 1;">Update Project</button>
+                <a href="/view-project?id=" id="cancelButton" class="btn-secondary"
+                    style="flex: 1; text-align: center; padding: 12px; text-decoration: none;">Cancel</a>
+            </div>
+        </form>
+
+        <div id="message" class="message"></div>
+    </div>
+
+    <script src="/javascript/app.js"></script>
+    <script>
+        let currentProjectId = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Get project ID from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            currentProjectId = urlParams.get('id');
+
+            if (!currentProjectId) {
+                showMessage('error', 'Project ID not found');
+                return;
+            }
+
+            // Update cancel button link
+            document.getElementById('cancelButton').href = `/view-project?id=${currentProjectId}`;
+
+            // Load project details
+            await loadProjectDetails(currentProjectId);
+
+            // Handle form submission
+            document.getElementById('projectForm').addEventListener('submit', handleUpdate);
+        });
+
+        async function loadProjectDetails(projectId) {
+            try {
+                const response = await authenticatedFetch(`/api/projects/${projectId}`);
+
+                if (!response.ok) {
+                    throw new Error('Failed to load project details');
+                }
+
+                const data = await response.json();
+                const project = data.project;
+
+                document.getElementById('projectName').value = project.name || '';
+                document.getElementById('projectDescription').value = project.description || '';
+
+            } catch (error) {
+                showMessage('error', error.message);
+            }
+        }
+
+        async function handleUpdate(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('projectName').value.trim();
+            const description = document.getElementById('projectDescription').value.trim();
+
+            if (!name) {
+                showMessage('error', 'Project name is required');
+                return;
+            }
+
+            try {
+                const response = await authenticatedFetch(`/api/projects/${currentProjectId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        description: description
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to update project');
+                }
+
+                const data = await response.json();
+                showMessage('success', 'Project updated successfully!');
+
+                setTimeout(() => {
+                    window.location.href = `/view-project?id=${currentProjectId}`;
+                }, 1500);
+
+            } catch (error) {
+                showMessage('error', error.message);
+            }
+        }
+
+        function showMessage(type, text) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = text;
+            messageDiv.style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>

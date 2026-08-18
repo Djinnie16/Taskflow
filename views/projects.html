@@ -9,6 +9,12 @@
 </head>
 
 <body>
+    <script>
+        if (!localStorage.getItem('token')) {
+            window.location.href = '/login';
+        }
+    </script>
+
     <nav class="navbar">
         <div class="nav-container">
             <h2>📋 Task Manager</h2>
@@ -16,6 +22,8 @@
                 <a href="/" class="nav-link">Home</a>
                 <a href="/tasks" class="nav-link">Tasks</a>
                 <a href="/projects" class="nav-link active">Projects</a>
+                <a href="/profile" class="nav-link">Profile</a>
+                <a href="#" class="nav-link" onclick="logout()">Logout</a>
             </div>
         </div>
     </nav>
@@ -26,18 +34,82 @@
             <a href="/create-project" class="btn-primary">+ New Project</a>
         </div>
 
+        <div id="message" class="message"></div>
         <div id="projectList"></div>
     </div>
 
-    <!-- Delete Confirmation Modal -->
+    <!-- View Project Modal -->
+    <div id="viewProjectModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close-btn" id="closeViewProjectModal">&times;</span>
+            <h2>📋 Project Details</h2>
+            <input type="hidden" id="viewProjectId">
+
+            <div class="detail-row">
+                <strong>Project Name</strong>
+                <p id="viewProjectName" style="font-size: 20px; font-weight: bold;"></p>
+            </div>
+
+            <div class="detail-row">
+                <strong>Description</strong>
+                <p id="viewProjectDescription"></p>
+            </div>
+
+            <div class="project-stats">
+                <div class="stat">📋 Tasks: <strong id="viewProjectTaskCount">0</strong></div>
+                <div class="stat">📅 Created: <strong id="viewProjectCreated"></strong></div>
+                <div class="stat">🔄 Updated: <strong id="viewProjectUpdated"></strong></div>
+            </div>
+
+            <div class="detail-row">
+                <strong>Tasks in this Project</strong>
+                <div id="viewProjectTaskList" class="project-task-list">
+                    <div class="no-tasks">Loading tasks...</div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button onclick="editProject(document.getElementById('viewProjectId').value)"
+                    style="background: #ffc107; color: #333; flex: 1;">✏️ Edit Project</button>
+                <button
+                    onclick="deleteProject(document.getElementById('viewProjectId').value, document.getElementById('viewProjectName').textContent)"
+                    style="background: #dc3545; flex: 1;">🗑️ Delete Project</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Project Modal -->
+    <div id="editProjectModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="closeEditProjectModal">&times;</span>
+            <h2>✏️ Edit Project</h2>
+            <form id="editProjectForm">
+                <input type="hidden" id="editProjectId">
+
+                <div class="form-group">
+                    <label for="editProjectName">Project Name *</label>
+                    <input type="text" id="editProjectName" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="editProjectDescription">Description</label>
+                    <textarea id="editProjectDescription" rows="4"></textarea>
+                </div>
+
+                <div id="editProjectMessage" class="message"></div>
+
+                <button type="submit" style="background: #007bff;">Update Project</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Project Modal -->
     <div id="deleteProjectModal" class="modal">
-        <div class="modal-content" style="max-width: 400px;">
+        <div class="modal-content">
             <h2>🗑️ Delete Project</h2>
-            <p style="margin: 20px 0; color: #555;">
-                Are you sure you want to delete this project?<br>
-                <strong id="deleteProjectName" style="color: #333;"></strong>
-            </p>
-            <div style="display: flex; gap: 10px;">
+            <p>Are you sure you want to delete project <strong id="deleteProjectName"></strong>?</p>
+            <p style="color: #dc3545; font-size: 14px;">This will also delete all tasks in this project!</p>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
                 <button id="confirmDeleteProjectBtn" style="background: #dc3545; flex: 1;">Delete</button>
                 <button id="cancelDeleteProjectBtn" style="background: #6c757d; flex: 1;">Cancel</button>
             </div>

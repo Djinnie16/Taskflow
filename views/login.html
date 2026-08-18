@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Task Manager</title>
+    <link rel="stylesheet" href="/css/style.css">
+
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">📋 Task Manager</div>
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/login" class="nav-link active">Login</a>
+                <a href="/register" class="nav-link">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container auth-container">
+        <h1>Login</h1>
+        <p style="color:#666; margin-bottom:25px;">Welcome back! Please sign in to continue.</p>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required placeholder="you@example.com">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="••••••••">
+            </div>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <div id="message" class="message"></div>
+
+        <div class="auth-footer">
+            Don't have an account? <a href="/register">Register here</a>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            function showLocalMessage(text, type = 'success') {
+                const messageEl = document.getElementById('message');
+                if (!messageEl) return;
+                messageEl.textContent = text;
+                messageEl.className = `message ${type}`;
+                setTimeout(() => {
+                    messageEl.className = 'message';
+                    messageEl.textContent = '';
+                }, 5000);
+            }
+
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    // Save token and user
+                    localStorage.setItem('token', result.token);
+                    localStorage.setItem('user', JSON.stringify(result.user));
+
+                    showLocalMessage('Login successful! Redirecting...', 'success');
+
+                    setTimeout(() => {
+                        window.location.href = '/projects';   // or '/' if you prefer
+                    }, 1000);
+                } else {
+                    showLocalMessage(result.error || 'Login failed', 'error');
+                }
+            } catch (error) {
+                showLocalMessage('Error connecting to server', 'error');
+            }
+        });
+    </script>
+</body>
+
+</html>

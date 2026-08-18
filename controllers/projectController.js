@@ -3,7 +3,7 @@ const projectService = require('../services/projectService')
 class ProjectController {
     async createProject(req, res) {
         try {
-            const project = await projectService.createProject(req.body)
+            const project = await projectService.createProject(req.body, req.user)
             res.status(201).json({
                 message: 'Project Created successfully',
                 project
@@ -14,7 +14,7 @@ class ProjectController {
     }
     async getAllProjects(req, res) {
         try {
-            const projects = await projectService.getAllProjects()
+            const projects = await projectService.getAllProjects(req.user.id)
             res.status(200).json({
                 message: 'All Projects',
                 count: projects.length,
@@ -26,7 +26,7 @@ class ProjectController {
     }
     async getProjectByid(req, res) {
         try {
-            const project = await projectService.getProjectById(req.params.id)
+            const project = await projectService.getProjectById(req.params.id, req.user.id)
             res.status(200).json({
                 message: 'Project project successfully!',
                 project
@@ -37,7 +37,7 @@ class ProjectController {
     }
     async updateProject(req, res) {
         try {
-            const project = await projectService.updateProject(req.params.id, req.body)
+            const project = await projectService.updateProject(req.params.id, req.body, req.user.id)
             res.status(200).json({
                 message: 'Project updated successfully!',
                 project
@@ -48,7 +48,7 @@ class ProjectController {
     }
     async deleteProject(req, res) {
         try {
-            const project = await projectService.deleteProject(req.params.id)
+            const project = await projectService.deleteProject(req.params.id, req.user.id)
             res.status(200).json({
                 message: 'Project deleted successfully',
                 project

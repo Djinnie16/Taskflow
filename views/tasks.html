@@ -9,6 +9,12 @@
 </head>
 
 <body>
+    <script>
+        // Redirect to login if the user is not authenticated
+        if (!localStorage.getItem('token')) {
+            window.location.href = '/login';
+        }
+    </script>
     <nav class="navbar">
         <div class="nav-container">
             <h2>📋 Task Manager</h2>
@@ -16,6 +22,8 @@
                 <a href="/" class="nav-link">Home</a>
                 <a href="/tasks" class="nav-link">Tasks</a>
                 <a href="/projects" class="nav-link">Projects</a>
+                <a href="/profile" class="nav-link">Profile</a>
+                <a href="#" class="nav-link" onclick="logout()">Logout</a>
             </div>
         </div>
     </nav>

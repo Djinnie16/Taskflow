@@ -3,53 +3,80 @@ require('reflect-metadata')
 
 const express = require('express')
 const path = require('path')
+
+// Existing routes
 const taskRoutes = require('./routes/taskRoutes')
-const projectRoutes = require('./routes/projectRoutes');
+const projectRoutes = require('./routes/projectRoutes')
+
+// NEW: User / Auth routes
+const userRoutes = require('./routes/userRoutes')          // ← create this file
+
+// NEW: Auth middleware
+const { authenticate } = require('./Middleware/auth.middleware')  // ← create this file
+
 const { AppDataSource } = require('./config/data-source')
 
 const app = express()
 const PORT = process.env.PORT || 3000
 
-//middleware to parse json
+// ---------- Middleware ----------
 app.use(express.json())
 
-//Serve static  files
+// Serve static files
 app.use(express.static(path.join(__dirname, 'public')))
 
-// Serve the html page
+// ---------- HTML pages (public) ----------
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'index.html'))
 })
 
-//Serve projects list page
 app.get('/projects', (req, res) => {
-    res.sendFile(path.join(__dirname, 'views', 'projects.html'));
-});
+    res.sendFile(path.join(__dirname, 'views', 'projects.html'))
+})
 
 app.get('/create-project', (req, res) => {
-    res.sendFile(path.join(__dirname, 'views', 'create-project.html'));
-});
+    res.sendFile(path.join(__dirname, 'views', 'create-project.html'))
+})
 
-// Serve tasks list page
 app.get('/tasks', (req, res) => {
-    res.sendFile(path.join(__dirname, 'views', 'tasks.html'));
-});
+    res.sendFile(path.join(__dirname, 'views', 'tasks.html'))
+})
 
-// Create task page (you can reuse or make a dedicated form later)
 app.get('/create', (req, res) => {
-    res.sendFile(path.join(__dirname, 'views', 'create.html')); // temporarily use old form, we'll improve soon
+    res.sendFile(path.join(__dirname, 'views', 'create.html'))
+})
+
+// Optional: login / register pages (if you create them later)
+app.get('/login', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'login.html'))
+})
+app.get('/register', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'register.html'))
+})
+app.get('/profile', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'profile.html'));
 });
+app.get('/update-project', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'update-project.html'));
+});
+app.get('/view-project', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'view-project.html'));
+});
+// ---------- API Routes ----------
 
-//Register the routes
-app.use('/api/tasks', taskRoutes)
-app.use('/api/projects', projectRoutes);
+// Public auth routes (register + login)
+app.use('/api/auth', userRoutes)          // ← NEW
 
-//Start the server only after Database is ready
+// Protect project & task routes with authentication
+app.use('/api/projects', authenticate, projectRoutes)   // ← added authenticate
+app.use('/api/tasks', authenticate, taskRoutes)         // ← added authenticate
+
+// ---------- Start server ----------
 async function startServer() {
     try {
         await AppDataSource.initialize()
-        console.log("Database connected successfully with typeorm")
-        //listen to port
+        console.log('Database connected successfully with typeorm')
+
         app.listen(PORT, () => {
             console.log(`Server is running on port ${PORT}`)
         })
