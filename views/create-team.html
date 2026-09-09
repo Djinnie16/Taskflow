@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Team - Task Manager</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <script>
+        if (!localStorage.getItem('token')) {
+            window.location.href = '/login';
+        }
+    </script>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>📋 Task Manager</h2>
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/tasks" class="nav-link">Tasks</a>
+                <a href="/projects" class="nav-link">Projects</a>
+                <a href="/teams" class="nav-link active">Teams</a>
+                <a href="/profile" class="nav-link">Profile</a>
+                <a href="#" class="nav-link" onclick="logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Create New Team</h1>
+        <form id="teamForm">
+            <div class="form-group">
+                <label for="teamName">Team Name *</label>
+                <input type="text" id="teamName" required placeholder="e.g. Marketing Squad">
+            </div>
+            <div class="form-group">
+                <label for="teamDescription">Description</label>
+                <textarea id="teamDescription" placeholder="What is this team for?"></textarea>
+            </div>
+            <button type="submit">Create Team</button>
+        </form>
+        <div id="message" class="message"></div>
+        <p style="margin-top:20px; text-align:center;">
+            <a href="/teams">← Back to Teams</a>
+        </p>
+    </div>
+
+    <script src="/javascript/app.js"></script>
+</body>
+
+</html>

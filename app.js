@@ -7,6 +7,7 @@ const path = require('path')
 // Existing routes
 const taskRoutes = require('./routes/taskRoutes')
 const projectRoutes = require('./routes/projectRoutes')
+const teamRoutes = require('./routes/teamRoutes')
 
 // NEW: User / Auth routes
 const userRoutes = require('./routes/userRoutes')          // ← create this file
@@ -62,6 +63,12 @@ app.get('/update-project', (req, res) => {
 app.get('/view-project', (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'view-project.html'));
 });
+app.get('/teams', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'teams.html'));
+});
+app.get('/create-team', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'create-team.html'));
+});
 // ---------- API Routes ----------
 
 // Public auth routes (register + login)
@@ -70,6 +77,7 @@ app.use('/api/auth', userRoutes)          // ← NEW
 // Protect project & task routes with authentication
 app.use('/api/projects', authenticate, projectRoutes)   // ← added authenticate
 app.use('/api/tasks', authenticate, taskRoutes)         // ← added authenticate
+app.use('/api/teams', authenticate, teamRoutes)     // ← all team endpoints require login
 
 // ---------- Start server ----------
 async function startServer() {

@@ -4,6 +4,7 @@
 const TASKS_API = 'http://localhost:3000/api/tasks';
 const PROJECTS_API = 'http://localhost:3000/api/projects';
 const AUTH_API = 'http://localhost:3000/api/auth';
+const TEAMS_API = 'http://localhost:3000/api/teams';
 
 // ======================
 // AUTH HELPERS
@@ -99,6 +100,200 @@ async function loadProjectsIntoSelect(selectId, selectedProjectId = null) {
         console.error('Failed to load projects into select:', error);
     }
 }
+
+// ======================
+// TEAMS
+// ======================
+
+async function loadTeams() {
+    const teamList = document.getElementById('teamList');
+    if (!teamList) return;
+
+    try {
+        const response = await fetch(TEAMS_API, {
+            headers: authHeaders()
+        });
+        const result = await response.json();
+
+        if (result.teams && result.teams.length > 0) {
+            teamList.innerHTML = result.teams.map(team => {
+                const memberCount = team.members ? team.members.length : 0;
+                const ownerName = team.owner?.username || team.owner?.email || 'Unknown';
+
+                return `
+                    <div class="team-card">
+                        <div class="team-header">
+                            <h3>${escapeHtml(team.name)}</h3>
+                            <span class="member-count">${memberCount} member${memberCount !== 1 ? 's' : ''}</span>
+                        </div>
+                        <p class="team-description">${escapeHtml(team.description || 'No description')}</p>
+                        <div class="team-meta">
+                            <span>👤 Owner: ${escapeHtml(ownerName)}</span>
+                            <span>📅 ${formatDate(team.createdAt)}</span>
+                        </div>
+                        <div class="team-actions">
+                            <button class="view-btn" onclick="viewTeam('${team.id}')">👁️ View</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } else {
+            teamList.innerHTML = '<div class="no-tasks">No teams yet. Create one! 🚀</div>';
+        }
+    } catch (error) {
+        teamList.innerHTML = '<div class="no-tasks" style="color:#dc3545;">Failed to load teams.</div>';
+    }
+}
+
+async function handleTeamFormSubmit(e) {
+    e.preventDefault();
+
+    const teamData = {
+        name: document.getElementById('teamName').value.trim(),
+        description: document.getElementById('teamDescription').value.trim()
+    };
+
+    if (!teamData.name) {
+        showMessage('Team name is required', 'error');
+        return;
+    }
+
+    try {
+        const response = await fetch(TEAMS_API, {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify(teamData)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showMessage('Team created successfully! ✅', 'success');
+            e.target.reset();
+            setTimeout(() => {
+                window.location.href = '/teams';
+            }, 1200);
+        } else {
+            showMessage(result.error || 'Failed to create team', 'error');
+        }
+    } catch (error) {
+        showMessage('Error connecting to server', 'error');
+    }
+}
+
+async function viewTeam(id) {
+    try {
+        const response = await fetch(`${TEAMS_API}/${id}`, {
+            headers: authHeaders()
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+            showMessage(result.error || 'Failed to load team', 'error');
+            return;
+        }
+
+        const team = result.team;
+
+        document.getElementById('viewTeamName').textContent = team.name;
+        document.getElementById('viewTeamDescription').textContent = team.description || 'No description';
+        document.getElementById('viewTeamOwner').textContent = team.owner?.username || team.owner?.email || 'Unknown';
+        document.getElementById('viewTeamCreated').textContent = new Date(team.createdAt).toLocaleString();
+
+        // Members
+        const membersEl = document.getElementById('viewTeamMembers');
+        if (team.members && team.members.length > 0) {
+            membersEl.innerHTML = team.members.map(m => `
+                <div class="member-item">
+                    <span>${escapeHtml(m.user?.username || m.user?.email || 'Unknown')}</span>
+                    <span class="badge role-${m.role}">${m.role}</span>
+                </div>
+            `).join('');
+        } else {
+            membersEl.innerHTML = '<div class="no-tasks">No members yet.</div>';
+        }
+
+        // Shared projects
+        const projectsEl = document.getElementById('viewTeamProjects');
+        if (team.sharedProjects && team.sharedProjects.length > 0) {
+            projectsEl.innerHTML = team.sharedProjects.map(share => `
+                <div class="team-project-item">
+                    <strong>${escapeHtml(share.project?.name || 'Unnamed')}</strong>
+                    <span class="badge ${share.permission}">${share.permission}</span>
+                </div>
+            `).join('');
+        } else {
+            projectsEl.innerHTML = '<div class="no-tasks">No projects shared with this team yet.</div>';
+        }
+
+        // Store team id for invite
+        document.getElementById('inviteTeamId').value = team.id;
+        document.getElementById('viewTeamModal').style.display = 'block';
+    } catch (error) {
+        showMessage('Error connecting to server', 'error');
+    }
+}
+
+// Invite form submit
+document.getElementById('inviteForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const teamId = document.getElementById('inviteTeamId').value;
+    const email = document.getElementById('inviteEmail').value.trim();
+
+    if (!email) return;
+
+    try {
+        const response = await fetch(`${TEAMS_API}/${teamId}/invite`, {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ email })
+        });
+
+        const result = await response.json();
+        const msgEl = document.getElementById('inviteMessage');
+
+        if (response.ok) {
+            msgEl.textContent = 'Invitation sent! ✅';
+            msgEl.className = 'message success';
+            document.getElementById('inviteEmail').value = '';
+            setTimeout(() => {
+                document.getElementById('inviteModal').style.display = 'none';
+                msgEl.className = 'message';
+            }, 1500);
+        } else {
+            msgEl.textContent = result.error || 'Failed to send invitation';
+            msgEl.className = 'message error';
+        }
+    } catch (error) {
+        document.getElementById('inviteMessage').textContent = 'Error connecting to server';
+        document.getElementById('inviteMessage').className = 'message error';
+    }
+});
+
+// Modal open/close helpers
+document.getElementById('inviteMemberBtn')?.addEventListener('click', () => {
+    document.getElementById('inviteModal').style.display = 'block';
+    document.getElementById('inviteMessage').className = 'message';
+});
+
+document.getElementById('closeViewTeamModal')?.addEventListener('click', () => {
+    document.getElementById('viewTeamModal').style.display = 'none';
+});
+
+document.getElementById('closeInviteModal')?.addEventListener('click', () => {
+    document.getElementById('inviteModal').style.display = 'none';
+});
+
+// Close on outside click / Escape (extend your existing listeners)
+window.addEventListener('click', (event) => {
+    if (event.target === document.getElementById('viewTeamModal')) {
+        document.getElementById('viewTeamModal').style.display = 'none';
+    }
+    if (event.target === document.getElementById('inviteModal')) {
+        document.getElementById('inviteModal').style.display = 'none';
+    }
+});
 
 // ======================
 // TASKS

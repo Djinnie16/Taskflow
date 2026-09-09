@@ -53,6 +53,16 @@ const UserSchema = new EntitySchema({
             type: 'one-to-many',
             target: 'Project',
             inverseSide: 'user'
+        },
+        ownedTeams: {
+            type: 'one-to-many',
+            target: 'Team',
+            inverseSide: 'owner'
+        },
+        teamMemberships: {
+            type: 'one-to-many',
+            target: 'TeamMember',
+            inverseSide: 'User'
         }
     }
 })

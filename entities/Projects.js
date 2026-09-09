@@ -42,6 +42,11 @@ const ProjectSchema = new EntitySchema({
             type: 'one-to-many',
             target: 'Task',
             inverseSide: 'project'
+        },
+        teamShares: {
+            type: 'one-to-many',
+            target: 'ProjectTeamShare',
+            inverseSide: 'project'
         }
     }
 })

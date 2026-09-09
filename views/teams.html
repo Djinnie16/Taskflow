@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Teams - Task Manager</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <script>
+        if (!localStorage.getItem('token')) {
+            window.location.href = '/login';
+        }
+    </script>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>📋 Task Manager</h2>
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/tasks" class="nav-link">Tasks</a>
+                <a href="/projects" class="nav-link">Projects</a>
+                <a href="/teams" class="nav-link active">Teams</a>
+                <a href="/profile" class="nav-link">Profile</a>
+                <a href="#" class="nav-link" onclick="logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>My Teams</h1>
+            <a href="/create-team" class="btn-primary" style="width:auto; padding:10px 20px;">+ Create Team</a>
+        </div>
+
+        <div id="message" class="message"></div>
+        <div id="teamList" class="team-list">
+            <!-- Teams will be loaded here -->
+        </div>
+    </div>
+
+    <!-- View Team Modal -->
+    <div id="viewTeamModal" class="modal">
+        <div class="modal-content" style="max-width:650px;">
+            <span class="close-btn" id="closeViewTeamModal">&times;</span>
+            <h2 id="viewTeamName">Team Name</h2>
+
+            <div class="detail-row">
+                <strong>Description</strong>
+                <p id="viewTeamDescription"></p>
+            </div>
+            <div class="detail-row">
+                <strong>Owner</strong>
+                <p id="viewTeamOwner"></p>
+            </div>
+            <div class="detail-row">
+                <strong>Created</strong>
+                <p id="viewTeamCreated"></p>
+            </div>
+
+            <h3 style="margin-top:25px;">Members</h3>
+            <div id="viewTeamMembers" class="member-list"></div>
+
+            <h3 style="margin-top:25px;">Shared Projects</h3>
+            <div id="viewTeamProjects" class="team-project-list"></div>
+
+            <div style="margin-top:25px; display:flex; gap:10px;">
+                <button id="inviteMemberBtn" class="btn-primary" style="width:auto; padding:10px 18px;">+ Invite
+                    Member</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invite Member Modal -->
+    <div id="inviteModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="closeInviteModal">&times;</span>
+            <h2>Invite to Team</h2>
+            <form id="inviteForm">
+                <input type="hidden" id="inviteTeamId">
+                <div class="form-group">
+                    <label for="inviteEmail">Email address</label>
+                    <input type="email" id="inviteEmail" placeholder="user@example.com" required>
+                </div>
+                <button type="submit">Send Invitation</button>
+            </form>
+            <div id="inviteMessage" class="message"></div>
+        </div>
+    </div>
+
+    <script src="/javascript/app.js"></script>
+</body>
+
+</html>

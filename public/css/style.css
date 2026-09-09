@@ -687,3 +687,133 @@ button:active {
 .project-stats .stat strong {
     color: #333;
 }
+
+/* ======================
+   TEAMS
+   ====================== */
+
+.team-list {
+    margin-top: 20px;
+}
+
+.team-card {
+    background: #f8f9fa;
+    padding: 20px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #6f42c1;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.team-card:hover {
+    transform: translateX(5px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.team-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.team-header h3 {
+    margin: 0;
+    color: #333;
+    font-size: 18px;
+}
+
+.member-count {
+    background: #6f42c1;
+    color: white;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.team-description {
+    color: #666;
+    font-size: 14px;
+    margin: 8px 0;
+}
+
+.team-meta {
+    font-size: 12px;
+    color: #999;
+    margin: 8px 0;
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.team-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e0e0e0;
+}
+
+.team-actions button {
+    width: auto;
+    padding: 8px 14px;
+    font-size: 13px;
+}
+
+/* Members list inside modal */
+.member-list {
+    margin-top: 10px;
+}
+
+.member-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: #f8f9fa;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+
+.badge.role-owner {
+    background: #6f42c1;
+    color: white;
+}
+
+.badge.role-admin {
+    background: #17a2b8;
+    color: white;
+}
+
+.badge.role-member {
+    background: #6c757d;
+    color: white;
+}
+
+/* Shared projects inside team modal */
+.team-project-list {
+    margin-top: 10px;
+}
+
+.team-project-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: #f8f9fa;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+
+.badge.view {
+    background: #17a2b8;
+    color: white;
+}
+
+.badge.edit {
+    background: #28a745;
+    color: white;
+}
